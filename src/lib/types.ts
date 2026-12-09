@@ -1,3 +1,5 @@
+import type { ContentBlock } from './blocks';
+
 export interface Link {
   label: string;
   url: string;
@@ -80,6 +82,7 @@ export interface SectionItem {
   showOnCv: boolean;
   published: boolean;
   order: number;
+  blocks: ContentBlock[];
   body: string;
   html: string;
   readingMinutes: number;
@@ -95,6 +98,7 @@ export interface Section {
   showInNavigation: boolean;
   navigationLabel: string;
   order: number;
+  blocks: ContentBlock[];
   body: string;
   html: string;
   items: SectionItem[];

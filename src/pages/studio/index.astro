@@ -1,0 +1,43 @@
+---
+import {
+  defaultDarkTheme,
+  defaultLightTheme,
+  legacyThemeStorageKey,
+  themeStorageKey,
+} from '../../lib/themes';
+import { themeStyles } from '../../lib/theme-styles';
+import { StudioApp } from '../../studio/components/StudioApp';
+import '../../styles/global.css';
+import '../../styles/reader.css';
+import '../../styles/blocks.css';
+import '../../studio/studio.css';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Portfolio Studio</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style is:inline set:html={themeStyles} />
+    <script
+      is:inline
+      define:vars={{ themeStorageKey, legacyThemeStorageKey, defaultLightTheme, defaultDarkTheme }}
+    >
+      try {
+        var saved = localStorage.getItem(themeStorageKey);
+        if (saved === null) saved = localStorage.getItem(legacyThemeStorageKey);
+        if (saved === 'light' || (saved && saved.indexOf('light-') === 0)) saved = defaultLightTheme;
+        else if (saved === 'dark' || (saved && saved.indexOf('dark-') === 0)) saved = defaultDarkTheme;
+        else saved = '';
+        if (saved) document.documentElement.dataset.theme = saved;
+      } catch {}
+    </script>
+  </head>
+  <body class="st-page">
+    <StudioApp client:only="preact" />
+  </body>
+</html>

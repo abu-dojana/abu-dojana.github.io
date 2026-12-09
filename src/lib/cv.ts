@@ -1,3 +1,4 @@
+import { extractBlockCvLinks } from './blocks';
 import { formatFileLabel } from './content';
 import type { Link, SectionItem, SiteContent, SkillGroup } from './types';
 
@@ -34,7 +35,7 @@ export interface CvModel {
   sections: CvGroup[];
 }
 
-function mergeCvLinks(primary: Link[], extra: Link[], files: string[]): Link[] {
+function mergeCvLinks(primary: Link[], extra: Link[], files: string[], blockLinks: Link[] = []): Link[] {
   const result: Link[] = [];
   const seenUrls = new Set<string>();
   const append = (link: Link) => {
@@ -45,6 +46,7 @@ function mergeCvLinks(primary: Link[], extra: Link[], files: string[]): Link[] {
   };
   primary.forEach(append);
   extra.forEach(append);
+  blockLinks.forEach(append);
   files.forEach((fileUrl, index) => {
     append({ label: formatFileLabel(fileUrl, index, files.length, 'short'), url: fileUrl });
   });
@@ -59,6 +61,7 @@ function projectToCvEntry(item: SectionItem): CvEntry {
     ],
     item.links,
     item.files,
+    extractBlockCvLinks(item.blocks),
   );
   return {
     id: item.id,
@@ -80,6 +83,7 @@ function experienceToCvEntry(item: SectionItem): CvEntry {
       : [],
     item.links,
     item.files,
+    extractBlockCvLinks(item.blocks),
   );
   return {
     id: item.id,
@@ -101,6 +105,7 @@ function educationToCvEntry(item: SectionItem): CvEntry {
       : [],
     item.links,
     item.files,
+    extractBlockCvLinks(item.blocks),
   );
   const gradeLabel = item.grade ? `Grade: ${item.grade}` : '';
   return {
@@ -126,7 +131,7 @@ function customItemToCvEntry(item: SectionItem): CvEntry {
     summary: item.highlights.length === 0 ? item.summary : '',
     bullets: item.highlights,
     tech: item.tech,
-    links: mergeCvLinks([], item.links, item.files),
+    links: mergeCvLinks([], item.links, item.files, extractBlockCvLinks(item.blocks)),
   };
 }
 

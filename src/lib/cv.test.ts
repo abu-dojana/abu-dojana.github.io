@@ -40,6 +40,7 @@ function makeItem(overrides: Partial<SectionItem> = {}): SectionItem {
     showOnCv: true,
     published: true,
     order: 0,
+    blocks: [],
     body: '',
     html: '',
     readingMinutes: 1,
@@ -79,6 +80,7 @@ function makeSite(overrides: Partial<SiteContent> = {}): SiteContent {
       showInNavigation: true,
       navigationLabel: 'About',
       order: 999,
+      blocks: [],
       body: '',
       html: '',
       items: [],
@@ -104,6 +106,7 @@ describe('ATS CV model generation', () => {
       showInNavigation: true,
       navigationLabel: 'Awards',
       order: 10,
+      blocks: [],
       body: '',
       html: '',
       items: [makeItem({ id: 'aw1', kind: 'item', sectionSlug: 'awards', title: 'Hackathon Winner', showOnCv: true })],
@@ -201,6 +204,7 @@ describe('ATS CV model generation', () => {
       showInNavigation: true,
       navigationLabel: 'Research',
       order: 6,
+      blocks: [],
       body: '',
       html: '',
       items: [
@@ -221,6 +225,62 @@ describe('ATS CV model generation', () => {
     expect(model.sections[0].entries[0].links).toEqual([
       { label: 'Slides Mirror', url: '/files/slides.pptx' },
       { label: 'PDF 1', url: '/files/tab-graphs.pdf' },
+    ]);
+  });
+
+  it('includes only showOnCv document block links with custom titles and excludes galleries', () => {
+    const site = makeSite({
+      education: [
+        makeItem({
+          id: 'edu-blocks',
+          kind: 'education',
+          sectionSlug: 'education',
+          title: 'B.Sc. in CSE',
+          institution: 'AUST',
+          blocks: [
+            {
+              id: 'b-docs',
+              type: 'documents',
+              heading: 'Certificates',
+              layout: 'cards',
+              items: [
+                {
+                  title: 'Provisional Certificate',
+                  file: '/files/bsc-cert.pdf',
+                  previewImage: '',
+                  issuer: 'AUST',
+                  date: '2026-06-01',
+                  description: '',
+                  verifyUrl: '',
+                  showOnCv: true,
+                },
+                {
+                  title: 'Campus Event Pass',
+                  file: '/images/pass.png',
+                  previewImage: '',
+                  issuer: '',
+                  date: '',
+                  description: '',
+                  verifyUrl: '',
+                  showOnCv: false,
+                },
+              ],
+            },
+            {
+              id: 'b-gal',
+              type: 'gallery',
+              heading: 'Photos',
+              layout: 'grid',
+              columns: 2,
+              items: [{ src: '/images/campus.jpg', caption: 'Campus', alt: '' }],
+            },
+          ],
+        }),
+      ],
+    });
+    const model = createCvModel(site);
+    expect(model.sections[0].entries[0].links).toEqual([
+      { label: 'Provisional Certificate', url: '/files/bsc-cert.pdf' },
     ]);
   });
 

@@ -1,10 +1,13 @@
 ---
 import BaseLayout from './BaseLayout.astro';
+import BlockRenderer from '../components/BlockRenderer.astro';
 import Gallery from '../components/Gallery.astro';
 import ProjectCard from '../components/ProjectCard.astro';
+import { blocksHaveHeadings, extractBlockVisuals } from '../lib/blocks';
 import { fileDisplayName, formatFileLabel, isPdfUrl, itemUrl, sectionUrl } from '../lib/content';
 import type { Detail, Link, Section, SectionItem, SiteContent } from '../lib/types';
 import '../styles/reader.css';
+import '../styles/blocks.css';
 
 interface Props {
   section: Section;
@@ -19,7 +22,9 @@ const overviewUrl = sectionUrl(section);
 const title = item ? item.title : section.title;
 const summary = item ? item.summary : section.summary;
 const bodyHtml = item ? item.html : section.html;
+const activeBlocks = item ? item.blocks : section.blocks;
 const hasBody = Boolean((item ? item.body : section.body).trim());
+const hasBlocks = activeBlocks.length > 0;
 
 const statusLabels: Record<string, string> = {
   planned: 'Planned',
@@ -91,8 +96,8 @@ const hasOverviewEntries =
   section.type === 'skills' ? skillGroups.length > 0 || items.length > 0 : items.length > 0;
 const hasStaticRail = item
   ? Boolean(railDetails.length || railLinks.length || item.tech.length)
-  : Boolean(hasOverviewEntries || hasBody);
-const hasHeadings = /<h[2-4](?:\s|>)/i.test(bodyHtml);
+  : Boolean(hasOverviewEntries || hasBody || hasBlocks);
+const hasHeadings = /<h[2-4](?:\s|>)/i.test(bodyHtml) || blocksHaveHeadings(activeBlocks);
 const showRail = hasStaticRail || hasHeadings;
 
 const selectedIndex = item ? items.findIndex(candidate => candidate.id === item.id) : -1;
@@ -222,7 +227,10 @@ const next = selectedIndex >= 0 ? items[selectedIndex + 1] : undefined;
         </section>
       )}
 
-      <div class="reader-body prose" data-reader-body set:html={bodyHtml}></div>
+      <div data-reader-body>
+        <div class="reader-body prose" set:html={bodyHtml}></div>
+        <BlockRenderer blocks={activeBlocks} />
+      </div>
 
       {!item && section.type === 'projects' && items.length > 0 && (
         <section class="reader-overview-items" id="reader-children" aria-labelledby="reader-items-heading">
@@ -243,32 +251,77 @@ const next = selectedIndex >= 0 ? items[selectedIndex + 1] : undefined;
             <span>{items.length} {items.length === 1 ? 'entry' : 'entries'}</span>
           </div>
           <ol class="reader-timeline" role="list">
-            {items.map(entry => (
-              <li class="reader-timeline-item">
-                <div class="reader-timeline-head">
-                  <h3><a href={itemUrl(entry)}>{entry.title} <span aria-hidden="true">→</span></a></h3>
-                  {entry.dateLabel && <span class="reader-child-date">{entry.dateLabel}</span>}
-                </div>
-                {entry.subtitle && (
-                  <p class="reader-timeline-sub">
-                    {entry.subtitle}
-                    {entry.location && ` · ${entry.location}`}
-                    {entry.grade && ` · Grade: ${entry.grade}`}
-                  </p>
-                )}
-                {entry.summary && <p class="reader-timeline-summary">{entry.summary}</p>}
-                {entry.highlights.length > 0 && (
-                  <ul class="reader-timeline-bullets">
-                    {entry.highlights.slice(0, 4).map(bullet => <li>{bullet}</li>)}
-                  </ul>
-                )}
-                {entry.tech.length > 0 && (
-                  <div class="reader-timeline-chips">
-                    {entry.tech.map(tech => <span class="pill">{tech}</span>)}
+            {items.map(entry => {
+              const visuals = extractBlockVisuals(entry.blocks);
+              const thumbPool: Array<{ src: string; label: string }> = [];
+              const seenThumb = new Set<string>();
+              for (const src of entry.images) {
+                if (src && !seenThumb.has(src)) {
+                  seenThumb.add(src);
+                  thumbPool.push({ src, label: entry.title });
+                }
+              }
+              for (const thumb of visuals.thumbnails) {
+                if (!seenThumb.has(thumb.src)) {
+                  seenThumb.add(thumb.src);
+                  thumbPool.push(thumb);
+                }
+              }
+              const docBadges = [
+                ...visuals.documents.map(doc => doc.title),
+                ...entry.files.map((fileUrl, idx) => formatFileLabel(fileUrl, idx, entry.files.length, 'short')),
+              ];
+              const hasMediaStrip = thumbPool.length > 0 || docBadges.length > 0;
+              return (
+                <li class="reader-timeline-item">
+                  <div class="reader-timeline-head">
+                    <h3><a href={itemUrl(entry)}>{entry.title} <span aria-hidden="true">→</span></a></h3>
+                    {entry.dateLabel && <span class="reader-child-date">{entry.dateLabel}</span>}
                   </div>
-                )}
-              </li>
-            ))}
+                  {entry.subtitle && (
+                    <p class="reader-timeline-sub">
+                      {entry.subtitle}
+                      {entry.location && ` · ${entry.location}`}
+                      {entry.grade && ` · Grade: ${entry.grade}`}
+                    </p>
+                  )}
+                  {entry.summary && <p class="reader-timeline-summary">{entry.summary}</p>}
+                  {entry.highlights.length > 0 && (
+                    <ul class="reader-timeline-bullets">
+                      {entry.highlights.slice(0, 4).map(bullet => <li>{bullet}</li>)}
+                    </ul>
+                  )}
+                  {entry.tech.length > 0 && (
+                    <div class="reader-timeline-chips">
+                      {entry.tech.map(tech => <span class="pill">{tech}</span>)}
+                    </div>
+                  )}
+                  {hasMediaStrip && (
+                    <div class="timeline-media-strip">
+                      {thumbPool.length > 0 && (
+                        <div class="timeline-media-thumbs">
+                          {thumbPool.slice(0, 4).map(thumb => (
+                            <a class="timeline-media-thumb" href={itemUrl(entry)} title={thumb.label}>
+                              <img src={thumb.src} alt={thumb.label} loading="lazy" decoding="async" />
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                      {docBadges.length > 0 && (
+                        <div class="timeline-media-badges">
+                          {docBadges.slice(0, 3).map(label => (
+                            <a class="timeline-media-badge" href={itemUrl(entry)}>{label}</a>
+                          ))}
+                          {docBadges.length > 3 && (
+                            <a class="timeline-media-badge" href={itemUrl(entry)}>+{docBadges.length - 3} more</a>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         </section>
       )}
@@ -333,7 +386,7 @@ const next = selectedIndex >= 0 ? items[selectedIndex + 1] : undefined;
         </section>
       )}
 
-      {!item && !hasBody && !items.length && section.type !== 'skills' && (
+      {!item && !hasBody && !hasBlocks && !items.length && section.type !== 'skills' && (
         <p class="reader-empty">No entries published in this section yet.</p>
       )}
 

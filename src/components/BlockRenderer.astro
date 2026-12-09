@@ -1,0 +1,370 @@
+---
+import Gallery from './Gallery.astro';
+import { filenameToTitle, isImageUrl, isPdfAsset, type ContentBlock } from '../lib/blocks';
+import { formatDate, renderMarkdown } from '../lib/content';
+import { resolveEmbed } from '../lib/embeds';
+
+interface Props {
+  blocks: ContentBlock[];
+}
+
+const { blocks } = Astro.props;
+
+function formatOptionalDate(raw: string): string {
+  if (!raw) return '';
+  return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? formatDate(raw) : raw;
+}
+---
+
+{blocks.length > 0 && (
+  <div class="blocks-stack">
+    {blocks.map(block => {
+      if (block.type === 'text') {
+        const html = renderMarkdown(block.markdown);
+        if (!block.heading && !html.trim()) return null;
+        return (
+          <section class="content-block block-text" data-block-id={block.id}>
+            {block.heading && <h2 class="block-heading">{block.heading}</h2>}
+            {html.trim() && <div class="prose" set:html={html} />}
+          </section>
+        );
+      }
+
+      if (block.type === 'gallery') {
+        const validItems = block.items.filter(item => item.src.trim());
+        if (!block.heading && validItems.length === 0) return null;
+        return (
+          <section class="content-block block-gallery" data-block-id={block.id}>
+            {block.heading && <h2 class="block-heading">{block.heading}</h2>}
+            {block.layout === 'carousel' && validItems.length > 0 ? (
+              <Gallery
+                images={validItems.map(item => item.src)}
+                title={block.heading || 'Gallery'}
+              />
+            ) : block.layout === 'single' ? (
+              <div class="block-gallery-single">
+                {validItems.map((item, idx) => (
+                  <figure class="block-figure">
+                    <button
+                      type="button"
+                      class="block-image-trigger"
+                      data-lightbox-trigger
+                      data-lightbox-group={block.id}
+                      data-lightbox-index={idx}
+                      data-lightbox-src={item.src}
+                      data-lightbox-caption={item.caption || item.alt || block.heading || ''}
+                      aria-label={`Enlarge ${item.caption || item.alt || `image ${idx + 1}`}`}
+                    >
+                      <img src={item.src} alt={item.alt || item.caption || `${block.heading || 'Photo'} ${idx + 1}`} loading="lazy" decoding="async" />
+                    </button>
+                    {item.caption && <figcaption>{item.caption}</figcaption>}
+                  </figure>
+                ))}
+              </div>
+            ) : (
+              <div class:list={['block-gallery-grid', `block-cols-${block.columns}`]}>
+                {validItems.map((item, idx) => (
+                  <figure class="block-figure block-figure--tile">
+                    <button
+                      type="button"
+                      class="block-image-trigger"
+                      data-lightbox-trigger
+                      data-lightbox-group={block.id}
+                      data-lightbox-index={idx}
+                      data-lightbox-src={item.src}
+                      data-lightbox-caption={item.caption || item.alt || block.heading || ''}
+                      aria-label={`Enlarge ${item.caption || item.alt || `image ${idx + 1}`}`}
+                    >
+                      <img src={item.src} alt={item.alt || item.caption || `${block.heading || 'Photo'} ${idx + 1}`} loading="lazy" decoding="async" />
+                    </button>
+                    {item.caption && <figcaption>{item.caption}</figcaption>}
+                  </figure>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      }
+
+      if (block.type === 'documents') {
+        const validDocs = block.items.filter(item => item.title || item.file || item.verifyUrl);
+        if (!block.heading && validDocs.length === 0) return null;
+        return (
+          <section class="content-block block-documents" data-block-id={block.id}>
+            {block.heading && <h2 class="block-heading">{block.heading}</h2>}
+            <div class:list={['block-doc-collection', `block-doc-collection--${block.layout}`]}>
+              {validDocs.map((doc, idx) => {
+                const title = doc.title || (doc.file ? filenameToTitle(doc.file) : 'Credential');
+                const fileIsImage = Boolean(doc.file && isImageUrl(doc.file));
+                const fileIsPdf = Boolean(doc.file && isPdfAsset(doc.file));
+                const thumbSrc = doc.previewImage || (fileIsImage ? doc.file : '');
+                const formattedDate = formatOptionalDate(doc.date);
+                const metaParts = [doc.issuer, formattedDate].filter(Boolean);
+
+                return (
+                  <article class="block-doc-card">
+                    {thumbSrc && block.layout !== 'list' && (
+                      <button
+                        type="button"
+                        class="block-doc-thumb"
+                        data-lightbox-trigger
+                        data-lightbox-group={block.id}
+                        data-lightbox-index={idx}
+                        data-lightbox-src={thumbSrc}
+                        data-lightbox-caption={[title, ...metaParts].join(' · ')}
+                        aria-label={`Inspect ${title}`}
+                      >
+                        <img src={thumbSrc} alt={title} loading="lazy" decoding="async" />
+                        <span class="block-doc-zoom-badge" aria-hidden="true">View ⤢</span>
+                      </button>
+                    )}
+
+                    <div class="block-doc-body">
+                      <div class="block-doc-head">
+                        <span class="block-doc-kind">
+                          {fileIsPdf ? 'PDF' : fileIsImage ? 'Certificate / Image' : doc.file ? 'Document' : 'Credential'}
+                        </span>
+                        {formattedDate && <span class="block-doc-date">{formattedDate}</span>}
+                      </div>
+                      <h3 class="block-doc-title">{title}</h3>
+                      {doc.issuer && <p class="block-doc-issuer">{doc.issuer}</p>}
+                      {doc.description && <p class="block-doc-desc">{doc.description}</p>}
+
+                      <div class="block-doc-actions">
+                        {thumbSrc && (
+                          <button
+                            type="button"
+                            class="block-chip-btn"
+                            data-lightbox-trigger
+                            data-lightbox-group={block.id}
+                            data-lightbox-index={idx}
+                            data-lightbox-src={thumbSrc}
+                            data-lightbox-caption={[title, ...metaParts].join(' · ')}
+                          >
+                            View full size
+                          </button>
+                        )}
+                        {doc.file && (
+                          <a class="block-chip-btn" href={doc.file} target="_blank" rel="noopener noreferrer">
+                            {fileIsPdf ? 'Open PDF ↗' : 'Open file ↗'}
+                          </a>
+                        )}
+                        {doc.file && (
+                          <a class="block-chip-btn secondary" href={doc.file} download>
+                            Download ↓
+                          </a>
+                        )}
+                        {doc.verifyUrl && (
+                          <a class="block-chip-btn secondary" href={doc.verifyUrl} target="_blank" rel="noopener noreferrer">
+                            Verify ↗
+                          </a>
+                        )}
+                      </div>
+
+                      {fileIsPdf && doc.file && (
+                        <details class="block-doc-pdf-preview" open={block.layout === 'inline-pdf'}>
+                          <summary>
+                            <span>Inline PDF preview</span>
+                            <span class="block-doc-pdf-caret" aria-hidden="true">⌄</span>
+                          </summary>
+                          <div class="block-doc-pdf-frame">
+                            <iframe src={doc.file} title={`${title} PDF preview`} loading="lazy" />
+                          </div>
+                        </details>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        );
+      }
+
+      if (block.type === 'facts') {
+        const validFacts = block.items.filter(item => item.label || item.value);
+        if (!block.heading && validFacts.length === 0) return null;
+        return (
+          <section class="content-block block-facts" data-block-id={block.id}>
+            {block.heading && <h2 class="block-heading">{block.heading}</h2>}
+            <dl class:list={['block-facts-list', `block-facts--${block.style}`]}>
+              {validFacts.map(fact => (
+                <div class="block-fact-item">
+                  <dt>{fact.label}</dt>
+                  <dd>
+                    <strong>{fact.value}</strong>
+                    {fact.note && <span class="block-fact-note">{fact.note}</span>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        );
+      }
+
+      if (block.type === 'callout') {
+        const html = renderMarkdown(block.text);
+        if (!block.title && !html.trim()) return null;
+        return (
+          <aside class:list={['content-block', 'block-callout', `block-callout--${block.tone}`]} data-block-id={block.id}>
+            {block.title && <p class="block-callout-title">{block.title}</p>}
+            {html.trim() && <div class="block-callout-body prose" set:html={html} />}
+          </aside>
+        );
+      }
+
+      if (block.type === 'links') {
+        const validLinks = block.items.filter(item => item.label && item.url);
+        if (!block.heading && validLinks.length === 0) return null;
+        return (
+          <section class="content-block block-links" data-block-id={block.id}>
+            {block.heading && <h2 class="block-heading">{block.heading}</h2>}
+            <div class="block-links-grid">
+              {validLinks.map(link => {
+                const isExternal = /^https?:\/\//i.test(link.url);
+                return (
+                  <a
+                    class="block-link-card"
+                    href={link.url}
+                    target={isExternal ? '_blank' : undefined}
+                    rel={isExternal ? 'noopener noreferrer' : undefined}
+                  >
+                    <div class="block-link-top">
+                      <span class="block-link-label">{link.label}</span>
+                      <span class="block-link-arrow" aria-hidden="true">{isExternal ? '↗' : '→'}</span>
+                    </div>
+                    {link.description && <p class="block-link-desc">{link.description}</p>}
+                    {link.badge && <span class="pill block-link-badge">{link.badge}</span>}
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        );
+      }
+
+      if (block.type === 'cards') {
+        const validCards = block.items.filter(item => item.title || item.description || item.image);
+        if (!block.heading && validCards.length === 0) return null;
+        return (
+          <section class="content-block block-cards" data-block-id={block.id}>
+            {block.heading && <h2 class="block-heading">{block.heading}</h2>}
+            <div class:list={['block-cards-grid', `block-cols-${block.columns}`]}>
+              {validCards.map((card, idx) => {
+                const isExternal = Boolean(card.url && /^https?:\/\//i.test(card.url));
+                return (
+                  <article class="block-card">
+                    {card.image && (
+                      <button
+                        type="button"
+                        class="block-card-media"
+                        data-lightbox-trigger
+                        data-lightbox-group={block.id}
+                        data-lightbox-index={idx}
+                        data-lightbox-src={card.image}
+                        data-lightbox-caption={card.title || card.subtitle || block.heading || ''}
+                        aria-label={`Enlarge ${card.title || 'card image'}`}
+                      >
+                        <img src={card.image} alt={card.title || ''} loading="lazy" decoding="async" />
+                      </button>
+                    )}
+                    <div class="block-card-body">
+                      {card.meta && <span class="block-card-meta">{card.meta}</span>}
+                      {card.title && (
+                        <h3 class="block-card-title">
+                          {card.url ? (
+                            <a
+                              href={card.url}
+                              target={isExternal ? '_blank' : undefined}
+                              rel={isExternal ? 'noopener noreferrer' : undefined}
+                            >
+                              {card.title} <span aria-hidden="true">{isExternal ? '↗' : '→'}</span>
+                            </a>
+                          ) : (
+                            card.title
+                          )}
+                        </h3>
+                      )}
+                      {card.subtitle && <p class="block-card-sub">{card.subtitle}</p>}
+                      {card.description && <p class="block-card-desc">{card.description}</p>}
+                      {card.tags.length > 0 && (
+                        <div class="block-card-tags">
+                          {card.tags.map(tag => <span class="pill">{tag}</span>)}
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        );
+      }
+
+      if (block.type === 'embed') {
+        const resolved = resolveEmbed(block.url, block.heading || block.caption || 'Embedded media');
+        if (!block.heading && !resolved) return null;
+        return (
+          <section class="content-block block-embed" data-block-id={block.id}>
+            {block.heading && <h2 class="block-heading">{block.heading}</h2>}
+            {resolved?.kind === 'iframe' && (
+              <figure class="block-embed-figure">
+                <div class:list={['block-embed-frame', `block-embed--${block.aspect.replace(':', '-')}`]}>
+                  <iframe
+                    src={resolved.src}
+                    title={resolved.title}
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen
+                    referrerpolicy="strict-origin-when-cross-origin"
+                  />
+                </div>
+                {(block.caption || resolved.provider) && (
+                  <figcaption>
+                    {block.caption ? `${block.caption} · ${resolved.provider}` : resolved.provider}
+                  </figcaption>
+                )}
+              </figure>
+            )}
+            {resolved?.kind === 'video' && (
+              <figure class="block-embed-figure">
+                <video class="block-embed-video" controls preload="metadata" src={resolved.src} />
+                {block.caption && <figcaption>{block.caption}</figcaption>}
+              </figure>
+            )}
+            {resolved?.kind === 'audio' && (
+              <figure class="block-embed-figure block-embed-audio-wrap">
+                <audio class="block-embed-audio" controls preload="metadata" src={resolved.src} />
+                {block.caption && <figcaption>{block.caption}</figcaption>}
+              </figure>
+            )}
+            {resolved?.kind === 'link' && (
+              <a
+                class="block-link-card"
+                href={resolved.href}
+                target={/^https?:\/\//i.test(resolved.href) ? '_blank' : undefined}
+                rel={/^https?:\/\//i.test(resolved.href) ? 'noopener noreferrer' : undefined}
+              >
+                <div class="block-link-top">
+                  <span class="block-link-label">{block.caption || resolved.host}</span>
+                  <span class="block-link-arrow" aria-hidden="true">↗</span>
+                </div>
+                <p class="block-link-desc">{resolved.href}</p>
+              </a>
+            )}
+          </section>
+        );
+      }
+
+      if (block.type === 'divider') {
+        return (
+          <div class="content-block block-divider" data-block-id={block.id} role="separator">
+            {block.label && <span>{block.label}</span>}
+          </div>
+        );
+      }
+
+      return null;
+    })}
+  </div>
+)}

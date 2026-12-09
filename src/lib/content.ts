@@ -4,6 +4,7 @@ import matter from 'gray-matter';
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 import { z } from 'zod';
+import { blocksField, extractFirstBlockImage, type ContentBlock } from './blocks';
 import type {
   Detail,
   NavItem,
@@ -27,6 +28,7 @@ const RESERVED_SECTION_SLUGS = new Set([
   'files',
   'explore',
   'categories',
+  'studio',
   'robots.txt',
   '404',
 ]);
@@ -142,6 +144,7 @@ const sectionSchema = z.object({
   showInNavigation: booleanField(true),
   navigationLabel: text(),
   order: orderField,
+  blocks: blocksField,
 });
 
 const aboutSchema = z.object({
@@ -150,6 +153,7 @@ const aboutSchema = z.object({
   published: booleanField(true),
   showInNavigation: booleanField(true),
   navigationLabel: text(),
+  blocks: blocksField,
 });
 
 const mediaListField = z.preprocess(
@@ -189,6 +193,7 @@ const projectSchema = z.object({
   showOnCv: booleanField(true),
   order: orderField,
   published: booleanField(true),
+  blocks: blocksField,
 });
 
 const experienceSchema = z.object({
@@ -215,6 +220,7 @@ const experienceSchema = z.object({
   showOnCv: booleanField(true),
   order: orderField,
   published: booleanField(true),
+  blocks: blocksField,
 });
 
 const educationSchema = z.object({
@@ -241,6 +247,7 @@ const educationSchema = z.object({
   showOnCv: booleanField(true),
   order: orderField,
   published: booleanField(true),
+  blocks: blocksField,
 });
 
 const customItemSchema = z.object({
@@ -265,6 +272,7 @@ const customItemSchema = z.object({
   showOnCv: booleanField(false),
   order: orderField,
   published: booleanField(true),
+  blocks: blocksField,
 });
 
 export function renderMarkdown(body: string): string {
@@ -422,9 +430,11 @@ function createBaseItem(fields: {
   showOnCv: boolean;
   published: boolean;
   order: number;
+  blocks?: ContentBlock[];
   body: string;
 }): SectionItem {
-  const cover = fields.images[0] || '';
+  const blocks = fields.blocks || [];
+  const cover = fields.images[0] || extractFirstBlockImage(blocks);
   return {
     id: fields.id || `${fields.kind}:${fields.sectionSlug}:${fields.slug}`,
     slug: fields.slug,
@@ -462,6 +472,7 @@ function createBaseItem(fields: {
     showOnCv: fields.showOnCv,
     published: fields.published,
     order: fields.order,
+    blocks,
     body: fields.body,
     html: renderMarkdown(fields.body),
     readingMinutes: readingTime(fields.body),
@@ -572,6 +583,7 @@ export function getSite(root = path.resolve('content')): SiteContent {
         showInNavigation: parsed.showInNavigation,
         navigationLabel: parsed.navigationLabel,
         order: parsed.order,
+        blocks: parsed.blocks,
         body: parsed.body,
         html: renderMarkdown(parsed.body),
         items: [],
@@ -619,6 +631,7 @@ export function getSite(root = path.resolve('content')): SiteContent {
         showOnCv: parsed.showOnCv,
         published: (projectsSection ? projectsSection.published : true) && parsed.published,
         order: parsed.order,
+        blocks: parsed.blocks,
         body: parsed.body,
       });
     }),
@@ -652,6 +665,7 @@ export function getSite(root = path.resolve('content')): SiteContent {
         showOnCv: parsed.showOnCv,
         published: (experienceSection ? experienceSection.published : true) && parsed.published,
         order: parsed.order,
+        blocks: parsed.blocks,
         body: parsed.body,
       });
     }),
@@ -685,6 +699,7 @@ export function getSite(root = path.resolve('content')): SiteContent {
         showOnCv: parsed.showOnCv,
         published: (educationSection ? educationSection.published : true) && parsed.published,
         order: parsed.order,
+        blocks: parsed.blocks,
         body: parsed.body,
       });
     }),
@@ -741,6 +756,7 @@ export function getSite(root = path.resolve('content')): SiteContent {
         showOnCv: parsed.showOnCv,
         published: (owner ? owner.published : true) && parsed.published,
         order: parsed.order,
+        blocks: parsed.blocks,
         body: parsed.body,
       });
     }),
@@ -769,6 +785,7 @@ export function getSite(root = path.resolve('content')): SiteContent {
     showInNavigation: aboutParsed.showInNavigation,
     navigationLabel: aboutParsed.navigationLabel || 'About',
     order: 999,
+    blocks: aboutParsed.blocks,
     body: aboutParsed.body,
     html: renderMarkdown(aboutParsed.body),
     items: [],
@@ -793,17 +810,19 @@ export function sectionHasContent(section: Section, site: Pick<SiteContent, 'set
     return (
       site.settings.skillGroups.some(group => group.items.length > 0) ||
       section.items.some(item => item.published) ||
-      section.body.trim().length > 0
+      section.body.trim().length > 0 ||
+      section.blocks.length > 0
     );
   }
   if (section.slug === 'about') {
     return (
       section.body.trim().length > 0 ||
       section.summary.trim().length > 0 ||
+      section.blocks.length > 0 ||
       section.items.some(item => item.published)
     );
   }
-  return section.items.some(item => item.published) || section.body.trim().length > 0;
+  return section.items.some(item => item.published) || section.body.trim().length > 0 || section.blocks.length > 0;
 }
 
 export function isSectionVisible(section: Section, site: Pick<SiteContent, 'settings'>): boolean {

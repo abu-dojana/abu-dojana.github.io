@@ -1,111 +1,84 @@
-# Editing your portfolio through Pages CMS
+# Editing Your Portfolio with Portfolio Studio
 
 - Website: <https://abu-dojana.github.io/>
-- Dashboard: <https://app.pagescms.org/>
+- Online Studio (any browser / phone): <https://abu-dojana.github.io/studio/>
+- Local Studio (instant preview on your PC): `npm run studio` → <http://127.0.0.1:4321/studio/>
 - Repository: <https://github.com/abu-dojana/abu-dojana.github.io>
 
-## 1. Open the dashboard
-
-1. Open <https://app.pagescms.org/> and sign in with the GitHub account that owns `abu-dojana/abu-dojana.github.io`.
-2. Select the repository and choose the **main** branch.
-3. The sidebar lists:
-   - **Projects** — each project is its own file with a multi-image gallery.
-   - **Experience** — roles, internships, and work history.
-   - **Education** — degrees, institutions, and coursework.
-   - **Custom section items** — entries for any custom section you create (Blog, Research, Anime, Awards, etc.).
-   - **Sections & Menu Tabs** — create, reorder, show/hide, or delete menu sections.
-   - **About** — your personal introduction page.
-   - **Profile & website settings** — name, headline, bio, contact links, skills, and homepage copy.
-   - **Images** — uploaded photos/screenshots stored in `public/images/`.
-   - **Documents & PDFs** — uploaded PDFs and documents (papers, slides, certificates) stored in `public/files/`.
-
-Every save in Pages CMS commits directly to GitHub, and GitHub Actions automatically validates, tests, builds, and deploys the website.
-
-> Keep private information (home addresses, private phone numbers, transcripts) out of the dashboard, since the repository is public.
+Portfolio Studio replaces the rigid Pages CMS forms with a **visual, freeform block editor** and **drag-and-drop media manager** that works both locally on your PC and from your phone or any browser—100% free on GitHub Pages.
 
 ---
 
-## 2. Add a project (with multiple photos)
+## Option A: Edit on Your PC (Fastest — Instant Live Preview)
 
-1. Open **Projects → Add an entry**.
-2. Fill in **Project title** and **Short summary**.
-3. Under **Project images / screenshots**, click to upload or select multiple images.
-   - You can upload or select several images at once.
-   - Drag thumbnails to reorder them — the first image is automatically used as the cover thumbnail on cards.
-4. Optionally add **Your role**, **Tech stack**, **Live demo / Store URL**, **Source code / GitHub URL**, **Dates**, **Key highlights** (short bullet points used on both the project page and your CV), and the **Full project write-up**.
-5. Keep **Published** enabled (and **Include on CV** / **Feature on homepage** enabled if desired) and click **Save**.
-
-Your project appears on `/projects/<project-name>/`, on the Projects page, and on your CV.
-
----
-
-## 2b. Upload PDFs (research papers, slides, thesis) & add images between paragraphs
-
-### Attach PDFs or documents to any item
-
-1. Open any entry under **Custom section items**, **Projects**, **Experience**, or **Education**.
-2. Scroll to **PDFs & documents** and upload one or more `.pdf` (or `.doc`, `.docx`, `.ppt`, `.pptx`, `.zip`) files from your computer.
-3. Save the entry.
-   - On the published page, visitors get a **Read PDF ↗** button at the top, a direct download link in the **Links** sidebar, and an expandable **Document preview (PDF)** viewer right inside the page.
-   - If **Include on CV** is enabled, the PDF link is also added automatically to your CV entry.
-
-### Add images between paragraphs in "Full project write-up" / "Full content"
-
-1. Inside the **Full project write-up** or **Full content** rich-text editor, press Enter to place your cursor on a blank line between any two paragraphs.
-2. Click the **Image** button in the editor toolbar and upload or pick an image from **Images**.
-   - Alternatively, click the **Markdown switcher** icon in the toolbar and write:
-     ```markdown
-     Paragraph before the image.
-
-     ![Caption describing the figure](/images/diagram.png)
-
-     Paragraph after the image.
-     ```
-3. On the website, visitors can click any inline image between paragraphs to enlarge it in a fullscreen lightbox.
+1. Run:
+   ```sh
+   npm run studio
+   ```
+   Your browser opens <http://127.0.0.1:4321/studio/> automatically in **Local Mode** (no token required).
+2. Click any section or entry in the sidebar—or create a new entry (`+`) or custom section under **Sections & Menu Tabs**.
+3. Click **Save changes** (`Ctrl+S`) to write directly to `content/` and see the real Astro page refresh live in the side-by-side preview pane.
+4. When you're happy with your edits, click **Publish** in the top bar to validate, commit, and push to GitHub in 1 click.
 
 ---
 
-## 3. Add Experience or Education
+## Option B: Edit from Your Phone or Any Browser (Online Mode)
 
-1. Open **Experience** (or **Education**) → **Add an entry**.
-2. Fill in your role and company (or degree and institution), dates, and optional **Currently work here / Currently studying here** toggle.
-3. Add concise achievement bullet points under **Responsibilities & achievements** (or **Coursework, thesis, awards**). These appear both on the section page and on your CV automatically.
-4. Keep **Published** and **Include on CV** enabled and click **Save**.
+1. Open <https://abu-dojana.github.io/studio/> (bookmark it or add it to your phone's home screen; it is hidden from search engines and public menus).
+2. On first visit, create a **GitHub Fine-Grained Personal Access Token** scoped *only* to `abu-dojana/abu-dojana.github.io`:
+   - Open <https://github.com/settings/personal-access-tokens/new>.
+   - Under **Repository access**, select **Only select repositories** → `abu-dojana/abu-dojana.github.io`.
+   - Under **Repository permissions**, set **Contents: Read and write** and **Actions: Read-only**.
+   - Generate the token, paste it into Studio, and optionally check **Remember token on this device**.
+3. Make as many edits and media uploads as you want—they are saved safely as local browser drafts with instant visual preview (including newly selected photos/certificates before publishing!).
+4. Tap **Publish** to commit all changes & uploaded files in **one single atomic commit** and watch the live GitHub Actions deploy indicator until your site updates.
 
-Empty built-in sections stay hidden from the navigation bar automatically until you publish at least one entry inside them.
-
----
-
-## 4. Create a new custom section (e.g. "Anime I've Watched" or "Blog")
-
-1. Open **Sections & Menu Tabs → Add an entry**.
-2. Enter a **Section title** (for example, `Anime That I Watched` or `Blog`) and a **URL slug** (for example, `anime` or `blog`, using lowercase letters, numbers, and hyphens).
-3. Leave **Section type** as **Custom section (uses Custom section items)**.
-4. Set **Menu tab position** (lower numbers appear earlier in the top menu), keep **Published** and **Show tab in top navigation menu** enabled, and click **Save**.
-5. Now open **Custom section items → Add an entry**, pick your new section from the **Section** dropdown, add a title, summary, images, details, or content, and save.
-
-Once a custom section has at least one published item (or an introduction body), it automatically appears in your top navigation bar. If there are too many tabs to fit on one row, extra tabs automatically move into the **More** menu.
+> Keep private information (home addresses, private phone numbers, sensitive personal IDs) out of the site, since the repository is public.
 
 ---
 
-## 5. Hide, reorder, or delete a section
+## Freeform Content Blocks (Add Anything Anywhere)
 
-- **Hide temporarily:** Open the section under **Sections & Menu Tabs**, turn off **Published** (hides the section and its items everywhere) or turn off **Show tab in top navigation menu** (removes only the top menu link).
-- **Reorder menu tabs:** Change **Menu tab position** (lower numbers appear first) and save.
-- **Delete a section:** Delete the section entry in **Sections & Menu Tabs** (delete or reassign any items in **Custom section items** that pointed to it first).
+Every entry (**Education**, **Experience**, **Projects**, **Research**, custom section items), every **Section overview page**, and your **About** page includes a **Freeform Content Blocks** canvas where you can add, mix, and reorder:
+
+1. **Certificates & PDFs** — Upload scanned certificate images (`.jpg`, `.png`, `.webp`) or `.pdf` files with custom **Title**, **Issuer**, **Date**, **Short note**, **Verification URL**, and an optional **Include on ATS CV** checkbox.
+   - Scanned images display as zoomable credential cards; PDFs include an expandable inline PDF reader + Download button.
+   - Attached photos & certificates also show compact visual previews directly on overview timelines (like `/education/`).
+2. **Photo Gallery** — Drag and drop multiple photos into a 1/2/3-column grid, carousel, or full-width stack with individual captions and click-to-zoom lightbox.
+3. **Rich Text** — Formatted paragraphs, headings, lists, links, and inline images.
+4. **Custom Cards** — Flexible card grids for coursework, awards, milestones, gear, anime lists, or anything else you invent.
+5. **Key-Value Facts** — Clean detail grids, key-value lists, or big stat tiles (e.g., CGPA, Rank, Accuracy).
+6. **Callout / Quote** — Accent highlights, award banners, notes, or editorial pull quotes.
+7. **Link Cards** — Styled external/internal links with descriptions and badges.
+8. **Video / Embed** — Paste any YouTube, Vimeo, Loom, Figma, CodePen, or Google Slides/Drive link (or upload local MP4/WebM/MP3 files).
+9. **Section Divider** — Clean visual separator with an optional label.
+
+### Example: Adding Certificate Copies & Photos to Education
+
+1. Open **Education** → click your degree (e.g., **B.Sc. in Computer Science & Engineering**).
+2. Drag your certificate PDFs/scans or campus photos straight onto the **Freeform Content Blocks** canvas—or click **+ Add block**:
+   - Choose **Certificates & PDFs**, drop in your scanned certificate images or PDFs, fill in titles/issuer/dates, and toggle **Also link on my ATS CV** for official credentials.
+   - Choose **Photo Gallery**, drop in your graduation/campus photos, add captions, and pick a 2-column grid.
+3. Reorder blocks with the drag handle or `↑`/`↓` arrows, check the **Live Preview** on Desktop and Phone widths, then click **Save** and **Publish**.
 
 ---
 
-## 6. Profile, Skills, and CV PDF export
+## Creating Custom Sections & Reordering Menu Tabs
 
-1. Open **Profile & website settings** to enter your **Full name**, **Professional headline**, **Professional summary**, **Public email**, **Location**, **Profile links** (GitHub, LinkedIn, etc.), and **Skills by category** (e.g., Languages, Frameworks, Tools).
-2. Your CV at `/cv/` updates automatically from your Profile, Skills, Experience, Projects, Education, and any custom items with **Include on CV** turned on.
-3. Open `/cv/` and click **Print / Save as PDF**, choose **Save as PDF**, select **A4**, and disable browser headers/footers for a clean PDF resume.
+1. Open **Sections & Menu Tabs** in the sidebar.
+2. Enter any title (e.g., `Certificates`, `Awards`, `Photography`, `Blog`, `Anime`) and click **Create section**.
+3. Use `↑` / `↓` to reorder menu tabs, toggle **Published** or **In menu**, or click **Edit page & blocks** to build a rich overview page directly with blocks.
+4. Click `+` next to your new section in the sidebar to add entries inside it.
 
 ---
 
-## 7. Check that your edit went live
+## Media Library & Smart Photo Optimization
 
-1. Open <https://github.com/abu-dojana/abu-dojana.github.io/actions>.
-2. Wait for the **Check and publish website** workflow on your commit to turn green.
-3. Reload the website to verify your changes. If a build check fails, read the error message in Actions (for example, a duplicate slug or invalid URL), fix the entry in Pages CMS, and save again.
+- Click **Media** in the top bar anytime to browse, search, upload, or delete files in `public/images/` and `public/files/`.
+- Toggle **Optimize large photos (WebP)** on to automatically shrink huge phone photos before committing, or turn it off when uploading lossless certificate scans (PDFs are never altered).
+
+---
+
+## Fallback: Pages CMS
+
+Your existing `.pages.yml` configuration remains compatible as a fallback, though **Portfolio Studio** is now the recommended editor because it supports freeform blocks, drag-and-drop media, and live previews.

@@ -216,6 +216,53 @@ describe('collections, galleries, and flexible sections', () => {
     expect(nav.map(item => item.label)).toEqual(['Home', 'Projects', 'Skills', 'About', 'CV']);
   });
 
+  it('treats sections with only freeform blocks as visible and derives cover from block images', () => {
+    const root = createFixture();
+    writeMd(root, 'sections', 'certificates', {
+      title: 'Certificates',
+      slug: 'certificates',
+      type: 'general',
+      order: 4,
+      published: true,
+      blocks: [
+        {
+          id: 'blk-cert',
+          type: 'documents',
+          heading: 'Featured Credentials',
+          layout: 'cards',
+          items: [{ title: 'AWS Cloud Practitioner', file: '/images/aws-cert.png' }],
+        },
+      ],
+    });
+    writeMd(root, 'sections', 'education', {
+      title: 'Education',
+      slug: 'education',
+      type: 'education',
+      order: 3,
+      published: true,
+    });
+    writeMd(root, 'education', 'bsc', {
+      degree: 'B.Sc. in CSE',
+      institution: 'AUST',
+      published: true,
+      blocks: [
+        {
+          id: 'blk-photos',
+          type: 'gallery',
+          heading: 'Graduation Photos',
+          layout: 'grid',
+          columns: 2,
+          items: [{ src: '/images/grad-1.jpg', caption: 'Convocation' }],
+        },
+      ],
+    });
+
+    const site = getSite(root);
+    const certSec = site.sections.find(s => s.slug === 'certificates')!;
+    expect(isSectionVisible(certSec, site)).toBe(true);
+    expect(site.education[0].cover).toBe('/images/grad-1.jpg');
+  });
+
   it('rejects reserved slugs, duplicate slugs, duplicate built-in types, and orphan items', () => {
     const reservedRoot = createFixture();
     writeMd(reservedRoot, 'sections', 'cv-copy', { title: 'CV Copy', slug: 'cv', type: 'general' });
@@ -224,6 +271,10 @@ describe('collections, galleries, and flexible sections', () => {
     const filesReservedRoot = createFixture();
     writeMd(filesReservedRoot, 'sections', 'files-copy', { title: 'Files', slug: 'files', type: 'general' });
     expect(() => getSite(filesReservedRoot)).toThrow(/reserved URL slug/i);
+
+    const studioReservedRoot = createFixture();
+    writeMd(studioReservedRoot, 'sections', 'studio-copy', { title: 'Studio', slug: 'studio', type: 'general' });
+    expect(() => getSite(studioReservedRoot)).toThrow(/reserved URL slug/i);
 
     const dupTypeRoot = createFixture();
     writeMd(dupTypeRoot, 'sections', 'p1', { title: 'Projects 1', slug: 'projects-1', type: 'projects' });
